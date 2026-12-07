@@ -1,0 +1,33 @@
+.venv
+godot_source_cache
+builder_config.json
+preview_custom.py
+
+
+
+# JetBrains IDE (IntelliJ IDEA, PyCharm, WebStorm, GoLand, Rider и др.)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Visual Studio Code
+.vscode/
+
+# Eclipse
+.settings/
+.project
+.classpath
+.metadata/
+
+# NetBeans
+nbproject/private/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Xcode
+xcuserdata/
+*.xcworkspace/
+

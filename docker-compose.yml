@@ -1,0 +1,45 @@
+# =====================================================================
+# docker-compose.yml — образ сборочного окружения Godot 4 (ubuntu:20.04)
+# =====================================================================
+# Основное применение:
+#   1) Собрать/обновить образ:
+#        docker compose build
+#   2) Разовая сборка Linux-шаблона руками (пути подставьте свои):
+#        GODOT_CACHE_DIR=/abs/path/godot_source_cache \
+#        GODOT_PROJECT_DIR=/abs/path/project \
+#          docker compose run --rm --user "$(id -u):$(id -g)" godot-build \
+#            scons platform=linuxbsd -j8
+#
+# GUI (builder.py) использует ТОТ ЖЕ образ автоматически: при включенном
+# чекбоксе Docker-сборки он запускает контейнер через `docker run --rm`,
+# монтируя godot_source_cache по тем же абсолютным путям, что и на хосте.
+#
+# Имя образа ДОЛЖНО совпадать с DOCKER_IMAGE в builder_config.py.
+# =====================================================================
+services:
+  godot-build:
+    image: godot-slim-builder:20.04
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # tini как PID 1: корректная доставка сигналов (Ctrl+C / docker stop)
+    # и отсутствие зомби-процессов от gcc во время сборки.
+    init: true
+    # По умолчанию — типовой не-root пользователь (1000:1000), чтобы собранные
+    # файлы не принадлежали root. При разовых запусках переопределяйте:
+    #   --user "$(id -u):$(id -g)"
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      - HOME=/tmp
+    volumes:
+      # Кэш исходников Godot (клон репозитория + результаты сборки).
+      # Хост-путь настраивается переменной окружения GODOT_CACHE_DIR.
+      - ${GODOT_CACHE_DIR:-./godot_source_cache}:/mnt/godot_source_cache
+      # Папка проекта Godot (export_presets.cfg, экспорт игры).
+      - ${GODOT_PROJECT_DIR:-.}:/mnt/project
+    # Рабочая папка по умолчанию — корень исходников Godot в кэше.
+    working_dir: /mnt/godot_source_cache
+    # Контейнер «инструментальный»: команды задаются при запуске
+    # (docker compose run ... scons ...), поэтому стандартный entrypoint снят.
+    entrypoint: []
+    command: ["scons", "--version"]
